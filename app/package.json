@@ -1,0 +1,34 @@
+{
+  "name": "stretch-buddy",
+  "productName": "Stretch buddy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tray app: a cute dog drops down from the top of the screen when it's time for a desk break.",
+  "author": "Stretch buddy",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.stretchbuddy.app",
+    "productName": "Stretch buddy",
+    "files": ["main.js", "preload.js", "package.json"],
+    "extraResources": [{ "from": "../demo", "to": "page", "filter": ["index.html"] }],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Stretch buddy",
+      "runAfterFinish": true,
+      "artifactName": "Stretch-buddy-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  }
+}

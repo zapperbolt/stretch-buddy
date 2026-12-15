@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stretch buddy</title>
+<meta name="claude:search" content="A desk-break reminder where a cute cartoon shiba dog drops down from the top of the screen and acts out a stretch or quick exercise. You set how often it reminds you, pick exercises like squats, push-ups and neck stretches, start a timed break, snooze or skip. Light and dark themes, coat colours and optional outfits. Similar to a posture or stand-up reminder app.">
+
+<script>/* app modes: ?mode=popup (the drop-down window) or ?mode=settings; no mode = browser demo */
+document.documentElement.classList.add('m-' + (new URLSearchParams(location.search).get('mode') || 'demo'));</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F7F5F0;--card:#FFFFFF;--ink:#22212A;--muted:#5E5C66;--line:#E6E2DA;--chip:#F1EEE8;--acc:#C2410C;--onacc:#FFFFFF;--sel:#FFE7DC;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161A;--card:#202228;--ink:#F2F1F5;--muted:#A9A7B3;--line:#34363F;--chip:#2A2C33;--acc:#FF8A6E;--onacc:#22212A;--sel:#4A2C24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15161A;--card:#202228;--ink:#F2F1F5;--muted:#A9A7B3;--line:#34363F;--chip:#2A2C33;--acc:#FF8A6E;--onacc:#22212A;--sel:#4A2C24;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;min-height:100vh}
+main{max-width:880px;margin:0 auto;padding:110px 24px 48px;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:40px;font-weight:900;line-height:1.1}
+.sub{margin:6px 0 0;color:var(--muted);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 24px}
+.status{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.status .big{font-size:36px;font-weight:900;font-variant-numeric:tabular-nums}
+.status .lbl{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.btn{font:inherit;font-weight:800;font-size:14px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.btn:hover{filter:brightness(.97)}
+.btn.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.btn:focus-visible,.seg button:focus-visible,.chip:focus-visible,.coat:focus-visible,.select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h2{margin:0 0 4px;font-size:20px;font-weight:900}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row>span,.row>label{font-size:14px;font-weight:800}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--chip);border-radius:12px;padding:3px;gap:2px}
+.seg button{font:inherit;font-weight:700;font-size:13px;min-height:38px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:700;font-size:13px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--sel);border-color:var(--acc);color:var(--ink)}
+.chip.rm{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.chip.rm b{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--onacc);font-size:14px;line-height:1}
+.edrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn.sm{min-height:36px;font-size:13px;padding:0 12px;display:inline-flex;align-items:center;gap:6px}
+.btn[aria-pressed="true"]{background:var(--sel);border-color:var(--acc)}
+.addf{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:14px}
+.addf[hidden]{display:none}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.inp{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);width:100%}
+.inp:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.lab{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.coats{display:flex;gap:10px;flex-wrap:wrap}
+.coat{width:52px;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--chip);padding:2px;cursor:pointer}
+.coat[aria-pressed="true"]{border-color:var(--acc)}
+.coat svg{width:100%;height:100%}
+.select{font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;justify-self:start}
+.look{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.preview{width:84px;height:96px;border-radius:14px;background:var(--chip);display:flex;align-items:center;justify-content:center}
+.hint{font-size:13px;color:var(--muted);margin:0}
+/* toast */
+.toast{position:fixed;top:16px;left:50%;width:min(480px,calc(100vw - 24px));transform:translate(-50%,-150%);transition:transform .55s cubic-bezier(.2,.9,.3,1.25);background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 16px 40px rgba(0,0,0,.25);padding:14px 16px;z-index:10}
+.toast.show{transform:translate(-50%,0)}
+.trow{display:flex;gap:14px;align-items:center}
+.stage{flex:none;border-radius:16px;background:var(--chip);display:flex;align-items:center;justify-content:center}
+.eyebrow{margin:0;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.tname{margin:2px 0;font-size:19px;font-weight:900}
+.tcue{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.tbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tbtns .btn{min-height:40px;padding:0 14px}
+.x{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer;font:inherit;font-size:20px;font-weight:800}
+.timer{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.bar{height:8px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:10px}
+.bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width 1s linear}
+/* dog animations */
+.a{transform-box:fill-box;animation-duration:2.4s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+.reachL{animation-name:reachL}.reachR{animation-name:reachR}.hinge{animation-name:hinge}.squat{animation-name:squat}.squatLeg{animation-name:squatLeg}.tilt{animation-name:tilt}.openL{animation-name:openL}.openR{animation-name:openR}.rise{animation-name:rise;animation-duration:1.4s}.wag{animation-name:wag;animation-duration:.5s}.pushdown{animation-name:pushdown;animation-duration:1.8s}.press{animation-name:press;animation-duration:1.8s}.step{animation-name:step;animation-duration:1s}.stepB{animation-name:step;animation-duration:1s;animation-delay:-.5s}.bob{animation-name:bob;animation-duration:.5s}.flap{animation-name:flap;animation-duration:.8s}.blink{animation-name:blink;animation-duration:4s;animation-timing-function:linear}
+@keyframes blink{0%,91%,97%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+@keyframes reachL{50%{transform:rotate(165deg)}}@keyframes reachR{50%{transform:rotate(-165deg)}}@keyframes hinge{50%{transform:rotate(45deg)}}@keyframes squat{50%{transform:translateY(8px)}}@keyframes squatLeg{50%{transform:scaleY(.5)}}@keyframes tilt{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(22deg)}}@keyframes openL{0%,100%{transform:rotate(20deg)}50%{transform:rotate(120deg)}}@keyframes openR{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(-120deg)}}
+@keyframes rise{50%{transform:translateY(-10px)}}@keyframes wag{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}@keyframes pushdown{50%{transform:rotate(8deg)}}@keyframes press{50%{transform:scaleY(.62)}}@keyframes step{0%,100%{transform:rotate(25deg)}50%{transform:rotate(-25deg)}}@keyframes bob{50%{transform:translateY(-3px)}}@keyframes flap{0%,100%{transform:skewX(-8deg)}50%{transform:skewX(8deg)}}
+@media (prefers-reduced-motion: reduce){.a{animation:none}.toast{transition:none}}
+html.m-popup,html.m-popup body{background:transparent;min-height:0;overflow:hidden}
+html.m-popup main{display:none}
+html.m-popup .toast{top:14px;width:500px}
+html.m-settings .toast{display:none}
+html.m-settings main{padding-top:32px}
+@media (max-width:600px){.row{grid-template-columns:1fr;gap:8px}h1{font-size:32px}}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<main>
+<header>
+<h1>Stretch buddy</h1>
+<p class="sub" id="sub">Demo. Your dog drops in from the top when it's time to move.</p>
+</header>
+
+<section class="card status">
+<div>
+<div class="lbl">Next break in</div>
+<div class="big" id="countdown">--:--</div>
+<p class="hint" id="nextName"></p>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="btn" id="pauseBtn" type="button">Pause</button>
+<button class="btn pri" id="nowBtn" type="button">Break now</button>
+</div>
+</section>
+
+<section class="card" aria-labelledby="setH">
+<h2 id="setH">Settings</h2>
+<div class="row"><span>Remind me every</span><div class="seg" id="freq"></div></div>
+<div class="row" style="align-items:start"><span style="padding-top:8px">Exercises</span><div>
+<div class="chips" id="exChips"></div>
+<form id="addForm" class="addf" hidden>
+<input class="inp" id="addName" maxlength="40" placeholder="Exercise name, e.g. Lunges" required>
+<input class="inp" id="addCue" maxlength="160" placeholder="How to do it (optional)">
+<div class="addrow">
+<label class="lab">Time <select class="select" id="addSecs"><option value="20">20 s</option><option value="30">30 s</option><option value="45" selected>45 s</option><option value="60">1 min</option><option value="120">2 min</option></select></label>
+<label class="lab">Dog does <select class="select" id="addPose"><option value="squat">Squat</option><option value="reach">Reach up</option><option value="open">Arms open</option><option value="tilt">Head tilt</option><option value="calf">Tiptoes</option><option value="gm">Seated hinge</option><option value="pushup">Push-up</option><option value="walk">Walk</option></select></label>
+<button class="btn pri" type="submit">Add</button>
+</div>
+</form>
+<div class="edrow"><button class="btn sm" id="editBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="editLbl">Edit</span></button><button class="btn sm" id="resetBtn" type="button" hidden>Restore defaults</button></div>
+<p class="hint" id="exHint" style="margin-top:8px">Tap to turn on or off. Rotates through the ones that are on.</p>
+</div></div>
+<div class="row"><span>Theme</span><div class="seg" id="theme"></div></div>
+<div class="row" style="align-items:start"><span style="padding-top:8px">Your dog</span>
+<div class="look">
+<div class="preview" id="lookPreview"></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="coats" id="coats" role="group" aria-label="Coat colour"></div>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800">Outfit <select class="select" id="outfit"></select></label>
+</div>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+const COATS = {
+  golden: { name:'Golden',    fur:'#F2B35E', ear:'#C9783A', muzzle:'#FFF4E3' },
+  tux:    { name:'Black',     fur:'#3B3640', ear:'#24212A', muzzle:'#F3E3CF', dark:true },
+  grey:   { name:'Grey',      fur:'#C4C8CF', ear:'#8A9099', muzzle:'#F6F7F9' },
+  choc:   { name:'Chocolate', fur:'#9A6A48', ear:'#6A4430', muzzle:'#EBD5B8' },
+};
+
+// Outfits are optional layers over the plain dog. Missing keys = bare fur.
+const OUTFITS = {
+  none:   { name:'None, just a dog' },
+  office: { name:'Office',    shirt:'#FFFFFF', sleeve:'#FFFFFF', leg:'#3F4A5E', shoe:'#2B2A33', tie:'#2F5BD3' },
+  hero:   { name:'Superhero', shirt:'#2F5BD3', sleeve:'#2F5BD3', leg:'#2F5BD3', shoe:'#E2502F', cape:'#E2502F', mask:'#2B2A33', emblem:'#FFD166' },
+  hoodie: { name:'Hoodie',    shirt:'#7B4FD6', sleeve:'#7B4FD6', leg:'#3F4A5E', shoe:'#F4F4FB', pocket:true },
+  gym:    { name:'Gym kit',   shirt:'#E2502F', shorts:'#22212A', shoe:'#F4F4FB', band:'#E2502F' },
+};
+
+const EXERCISES = [
+  { id:'walk',   name:'Walk a lap',            pose:'walk',  dose:'2 min',       secs:120, on:true,  cue:'Get up and walk a lap at a brisk, chatty pace. Grab some water on the way.' },
+  { id:'chair',  name:'Chair stand-ups',       pose:'squat', dose:'10 reps',     secs:30,  on:true,  cue:'Stand up using your legs, not your arms, then sit back down slowly. Chair without wheels.' },
+  { id:'squat',  name:'Bodyweight squats',     pose:'squat', dose:'10–15 reps',  secs:45,  on:true,  cue:'Hips back, knees over toes, chest up. Slow on the way down.' },
+  { id:'calf',   name:'Calf raises',           pose:'calf',  dose:'15–20 reps',  secs:40,  on:true,  cue:'Hold the desk, rise onto your toes slowly, lower slowly.' },
+  { id:'march',  name:'March on the spot',     pose:'walk',  dose:'45 s',        secs:45,  on:true,  cue:'Stand tall and march. Lift your knees higher as you warm up.' },
+  { id:'pushup', name:'Push-ups',              pose:'pushup',dose:'5–15 reps',   secs:45,  on:true,  cue:'Straight line head to heels. Use the desk edge if the floor is too much. Stop 2–3 reps before you have to.' },
+  { id:'wall',   name:'Wall sit',              pose:'squat', dose:'30 s',        secs:30,  on:false, cue:'Back flat on the wall, knees over ankles. Keep breathing, never hold your breath.' },
+  { id:'reach',  name:'Overhead reach',        pose:'reach', dose:'8 slow reps', secs:40,  on:true,  cue:'Reach both arms up tall, hold 3 seconds, lower slowly.' },
+  { id:'gm',     name:'Seated good morning',   pose:'gm',    dose:'10 reps',     secs:40,  on:true,  cue:'Sit tall, arms crossed. Hinge forward at the hips with a flat back, then sit up.' },
+  { id:'neck',   name:'Neck tilt + chin tuck', pose:'tilt',  dose:'40 s',        secs:40,  on:true,  cue:'Ear to shoulder, 15 seconds each side. Then glide your chin straight back 5 times.' },
+  { id:'chest',  name:'Chest opener',          pose:'open',  dose:'10 reps',     secs:40,  on:true,  cue:'Arms out wide, squeeze your shoulder blades together, open the chest, relax.' },
+  { id:'eyes',   name:'20-20-20 eye break',    pose:'tilt',  dose:'20 s',        secs:20,  on:true,  cue:'Look at something about 6 metres away for 20 seconds. Blink slowly.' },
+];
+
+const MODE = new URLSearchParams(location.search).get('mode') || 'demo';
+const api = window.stretchApi || null; // present only inside the tray app
+const POPUP = MODE === 'popup' && api, SETTINGS = MODE === 'settings' && api;
+const FREQS = [ { label:'Demo: 15 s', ms:15e3 }, { label:'30 min', ms:30*60e3 }, { label:'45 min', ms:45*60e3 }, { label:'60 min', ms:60*60e3 }, { label:'90 min', ms:90*60e3 } ];
+const THEMES = [ ['system','System'], ['light','Light'], ['dark','Dark'] ];
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('stretchBuddy') || 'null') || {}; } catch (e) {}
+if (!COATS[saved.coat]) delete saved.coat;
+const hostTheme = document.documentElement.getAttribute('data-theme'); // set by the page's host, if any
+const state = {
+  freq: saved.freq ?? (api ? 1 : 0), // the app defaults to 30 min, the browser demo to 15 s
+  theme: saved.theme ?? 'system',
+  coat: saved.coat ?? 'golden',
+  outfit: saved.outfit ?? 'none',
+  custom: Array.isArray(saved.custom) ? saved.custom : [],   // exercises the user added
+  removed: Array.isArray(saved.removed) ? saved.removed : [], // built-in ids the user removed
+  editing: false,
+  enabled: saved.enabled ?? EXERCISES.filter(e => e.on).map(e => e.id),
+  rot: saved.rot ?? 0,
+  nextAt: Date.now() + FREQS[saved.freq ?? (api ? 1 : 0)].ms,
+  paused: false,
+  showing: false,
+};
+const save = () => { try { localStorage.setItem('stretchBuddy', JSON.stringify({ freq:state.freq, theme:state.theme, coat:state.coat, outfit:state.outfit, enabled:state.enabled, rot:state.rot, custom:state.custom, removed:state.removed })); } catch (e) {} };
+const allExercises = () => EXERCISES.filter(e => !state.removed.includes(e.id)).concat(state.custom);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+const fmtSecs = s => s >= 60 ? (s / 60) + ' min' : s + ' s';
+
+/* ---------- the dog ---------- */
+const INK = '#2B2A33';
+const STROKE = `fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`;
+// A limb is a thick coloured line over a slightly thicker ink line, so it reads as an outlined shape.
+const limb = (d, color, w) => `<path d="${d}" stroke-width="${w + 5}"/><path d="${d}" stroke="${color}" stroke-width="${w}"/>`;
+const paw = (x, y, c) => `<circle cx="${x}" cy="${y}" r="5.5" fill="${c.fur}"/>`;
+
+// Simple dog face: round head, two floppy ears, two dot eyes, a nose and a tiny smile. That's all.
+function eyes(xs, y, c, o){
+  if (o.mask) return xs.map(x => `<circle cx="${x}" cy="${y}" r="3" fill="#FFFFFF" stroke="none"/><circle cx="${x}" cy="${y}" r="1.4" fill="${INK}" stroke="none"/>`).join('');
+  return `<g class="a blink" style="transform-origin:50% 50%">` + xs.map(x =>
+    (c.dark ? `<circle cx="${x}" cy="${y}" r="4.3" fill="#FFFFFF" stroke="none"/>` : '')
+    + `<circle cx="${x}" cy="${y}" r="3.2" fill="${INK}" stroke="none"/>`
+  ).join('') + `</g>`;
+}
+function head(c, o){
+  return `<ellipse cx="60" cy="32" rx="21" ry="19" fill="${c.fur}"/>`
+    + `<ellipse cx="60" cy="40" rx="9" ry="6.5" fill="${c.muzzle}" stroke="none"/>`
+    + (o.band ? `<path d="M40 24q20-9 40 0" stroke="${o.band}" stroke-width="5"/>` : '')
+    + (o.mask ? `<rect x="42" y="25" width="36" height="10" rx="5" fill="${o.mask}" stroke="none"/>` : '')
+    + `<ellipse cx="40" cy="33" rx="6.5" ry="12" transform="rotate(14 40 33)" fill="${c.ear}"/>`
+    + `<ellipse cx="80" cy="33" rx="6.5" ry="12" transform="rotate(-14 80 33)" fill="${c.ear}"/>`
+    + eyes([52, 68], 31, c, o)
+    + `<ellipse cx="60" cy="37.5" rx="3.4" ry="2.5" fill="${INK}" stroke="none"/>`
+    + `<path d="M56.5 41q1.75 2 3.5 0q1.75 2 3.5 0" stroke-width="2"/>`;
+}
+function sideHead(c, o, x, y){ // facing right, centred on (x, y)
+  return `<path d="M${x+11} ${y-3}h7q5 0 5 5.5t-5 5.5h-7z" fill="${c.fur}"/>`
+    + `<circle cx="${x}" cy="${y}" r="15" fill="${c.fur}"/>`
+    + `<path d="M${x+10} ${y}h8q3 0 3 4t-3 4h-8z" fill="${c.muzzle}" stroke="none"/>`
+    + (o.band ? `<path d="M${x-14} ${y-6}q14-9 28 0" stroke="${o.band}" stroke-width="4"/>` : '')
+    + (o.mask ? `<rect x="${x+1}" y="${y-8}" width="15" height="8" rx="4" fill="${o.mask}" stroke="none"/>` : '')
+    + eyes([x + 7], y - 3, c, o)
+    + `<ellipse cx="${x+22}" cy="${y+1}" rx="2.6" ry="2.2" fill="${INK}" stroke="none"/>`
+    + `<ellipse cx="${x-5}" cy="${y+2}" rx="5.5" ry="10" transform="rotate(12 ${x-5} ${y+2})" fill="${c.ear}"/>`;
+}
+// Chubby build: round tummy (48 wide), short thick arms and stubby legs.
+// Shiba curl: a short fat tail that loops back on itself (a long thin tail reads as a cat).
+const curl = (x, y, dir) => `M${x} ${y}q${10*dir} -1 ${12*dir} -12`; // short, stubby, wagging
+const tailFront = c => `<g class="a wag" style="transform-origin:0% 100%">${limb(curl(82, 92, 1), c.fur, 9)}</g>`;
+const tailBack = (c, d) => { const m = d.match(/^M([\d.]+) ([\d.]+)/); return `<g class="a wag" style="transform-origin:100% 100%">${limb(curl(+m[1], +m[2], -1), c.fur, 9)}</g>`; };
+const cape = o => o.cape ? `<path class="a flap" style="transform-origin:50% 0" d="M42 56h36l12 58H30z" fill="${o.cape}"/>` : '';
+function feet(c, o){
+  return o.shoe
+    ? `<path d="M44 120h12M64 120h12" stroke-width="10"/><path d="M44 120h12M64 120h12" stroke="${o.shoe}" stroke-width="5"/>`
+    : `<ellipse cx="50" cy="120" rx="8" ry="5" fill="${c.fur}"/><ellipse cx="70" cy="120" rx="8" ry="5" fill="${c.fur}"/>`;
+}
+const LEGS = 'M50 100v16M70 100v16';
+const legsFront = (c, o) => limb(LEGS, o.leg || c.fur, 12);
+function torso(c, o){
+  let s = `<rect x="36" y="50" width="48" height="56" rx="24" fill="${o.shirt || c.fur}"/>`;
+  if (!o.shirt) s += `<ellipse cx="60" cy="84" rx="14" ry="16" fill="${c.muzzle}" stroke="none"/>`;
+  if (o.tie) s += `<path d="M52 53l8 6 8-6"/><path d="M60 59l-3 5 3 18 3-18z" fill="${o.tie}"/>`;
+  if (o.emblem) s += `<path d="M60 64l8 7-8 10-8-10z" fill="${o.emblem}"/>`;
+  if (o.pocket) s += `<path d="M48 86h24l-3 11H51z"/>`;
+  if (o.shorts) s += `<path d="M37 90h46q-2 16-23 16t-23-16z" fill="${o.shorts}"/>`;
+  return s;
+}
+function sideTorso(c, o, x, y){
+  let s = `<rect x="${x}" y="${y}" width="34" height="46" rx="17" fill="${o.shirt || c.fur}"/>`;
+  if (!o.shirt) s += `<ellipse cx="${x+24}" cy="${y+28}" rx="8" ry="13" fill="${c.muzzle}" stroke="none"/>`;
+  if (o.tie) s += `<path d="M${x+26} ${y+3}v18" stroke="${o.tie}" stroke-width="4"/>`;
+  if (o.shorts) s += `<path d="M${x+1} ${y+32}h32q-2 14-16 14t-16-14z" fill="${o.shorts}"/>`;
+  return s;
+}
+const paw2 = (x, y, c) => `<circle cx="${x}" cy="${y}" r="6.5" fill="${c.fur}"/>`;
+const arm = (x, cls, c, o) => `<g class="a ${cls}" style="transform-origin:50% 0">${limb(`M${x} 64v20`, o.sleeve || c.fur, 9)}${paw2(x, 86, c)}</g>`;
+
+function dog(pose, coatId, outfitId, size){
+  const c = COATS[coatId], o = OUTFITS[outfitId] || OUTFITS.none;
+  const sleeve = o.sleeve || c.fur, leg = o.leg || c.fur;
+  let b = '';
+  if (pose === 'reach' || pose === 'open') {
+    const [l, r] = pose === 'reach' ? ['reachL', 'reachR'] : ['openL', 'openR'];
+    b = cape(o) + tailFront(c) + legsFront(c, o) + feet(c, o) + torso(c, o) + arm(39, l, c, o) + arm(81, r, c, o) + head(c, o);
+  } else if (pose === 'tilt') {
+    b = cape(o) + tailFront(c) + legsFront(c, o) + feet(c, o) + limb('M39 64v20M81 64v20', sleeve, 9) + paw2(39, 86, c) + paw2(81, 86, c) + torso(c, o)
+      + `<g class="a tilt" style="transform-origin:50% 100%">${head(c, o)}</g>`;
+  } else if (pose === 'squat') {
+    b = `<g class="a squatLeg" style="transform-origin:50% 100%">${limb(LEGS, leg, 12)}</g>` + feet(c, o)
+      + `<g class="a squat">${cape(o)}${tailFront(c)}${torso(c, o)}${limb('M41 66l13 12M79 66l-13 12', sleeve, 9)}${paw2(55, 79, c)}${paw2(65, 79, c)}${head(c, o)}</g>`;
+  } else if (pose === 'calf') {
+    b = `<ellipse cx="60" cy="126" rx="22" ry="3" fill="#000" stroke="none" opacity=".12"/>`
+      + `<g class="a rise">${cape(o)}${tailFront(c)}${legsFront(c, o)}${feet(c, o)}${limb('M39 64l-7 12 7 8M81 64l7 12-7 8', sleeve, 9)}${torso(c, o)}${head(c, o)}</g>`;
+  } else if (pose === 'gm') {
+    b = `<path d="M22 100h46M26 100v26M64 100v26M22 100V62" opacity=".45"/>` + limb('M48 96h26v22', leg, 12)
+      + (o.shoe ? `<path d="M74 121h10" stroke-width="10"/><path d="M74 121h10" stroke="${o.shoe}" stroke-width="5"/>` : `<ellipse cx="80" cy="121" rx="8" ry="5" fill="${c.fur}"/>`)
+      + tailBack(c, 'M36 92q-14-2-14-16')
+      + `<g class="a hinge" style="transform-origin:40% 100%">${sideTorso(c, o, 34, 54)}${sideHead(c, o, 52, 40)}${limb('M40 70l20 4', sleeve, 8)}</g>`;
+  } else if (pose === 'pushup') {
+    b = `<path d="M6 128h108" opacity=".35"/>`
+      + `<g class="a pushdown" style="transform-origin:0% 100%">${limb('M16 124l38-14', leg, 12)}${tailBack(c, 'M50 106q-6-16 6-20')}${limb('M54 110l30-10', o.shirt || c.fur, 22)}${sideHead(c, o, 90, 86)}</g>`
+      + `<g class="a press" style="transform-origin:50% 100%">${limb('M82 103v21', sleeve, 8)}</g>`;
+  } else { // walk / march
+    b = `<path d="M6 122h108" opacity=".35"/><g class="a bob">`
+      + `<g class="a stepB" style="transform-origin:50% 0">${limb('M56 92v22', leg, 12)}</g>`
+      + `<g class="a stepB" style="transform-origin:50% 0">${limb('M60 60v22', sleeve, 9)}</g>`
+      + tailBack(c, 'M45 86q-14-2-14-16')
+      + `<g class="a step" style="transform-origin:50% 0">${limb('M64 92v22', leg, 12)}</g>`
+      + sideTorso(c, o, 43, 52)
+      + `<g class="a step" style="transform-origin:50% 0">${limb('M60 60v22', sleeve, 9)}${paw2(60, 84, c)}</g>`
+      + sideHead(c, o, 60, 36) + `</g>`;
+  }
+  return `<svg viewBox="0 0 120 140" width="${size}" height="${Math.round(size * 140 / 120)}" aria-hidden="true"><g ${STROKE}>${b}</g></svg>`;
+}
+const faceOnly = coatId => `<svg viewBox="29 11 62 42" aria-hidden="true"><g ${STROKE}>${head(COATS[coatId], OUTFITS.none)}</g></svg>`;
+
+/* ---------- settings UI ---------- */
+const $ = id => document.getElementById(id);
+function segment(el, items, current, onPick){
+  el.innerHTML = '';
+  items.forEach(([value, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(value === current));
+    b.onclick = () => onPick(value);
+    el.appendChild(b);
+  });
+}
+function renderSettings(){
+  segment($('freq'), FREQS.map((f, i) => [i, f.label]), state.freq, i => { state.freq = i; reschedule(); save(); renderSettings(); });
+  segment($('theme'), THEMES, state.theme, t => { state.theme = t; applyTheme(); save(); renderSettings(); });
+  const chips = $('exChips'); chips.innerHTML = '';
+  const list = allExercises();
+  list.forEach(e => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (state.editing) {
+      b.className = 'chip rm'; b.setAttribute('aria-label', 'Remove ' + e.name);
+      b.textContent = e.name; const x = document.createElement('b'); x.textContent = '×'; b.appendChild(x);
+      b.onclick = () => {
+        if (list.length <= 1) return; // always keep at least one
+        if (e.custom) state.custom = state.custom.filter(c => c.id !== e.id); else state.removed.push(e.id);
+        state.enabled = state.enabled.filter(id => id !== e.id);
+        if (!allExercises().some(x => state.enabled.includes(x.id))) state.enabled = [allExercises()[0].id];
+        save(); renderSettings();
+      };
+    } else {
+      b.className = 'chip'; b.textContent = e.name;
+      b.setAttribute('aria-pressed', String(state.enabled.includes(e.id)));
+      b.onclick = () => {
+        const onCount = list.filter(x => state.enabled.includes(x.id)).length;
+        if (state.enabled.includes(e.id)) { if (onCount > 1) state.enabled = state.enabled.filter(x => x !== e.id); }
+        else state.enabled.push(e.id);
+        save(); renderSettings();
+      };
+    }
+    chips.appendChild(b);
+  });
+  $('addForm').hidden = !state.editing;
+  $('resetBtn').hidden = !state.editing;
+  $('editBtn').setAttribute('aria-pressed', String(state.editing));
+  $('editLbl').textContent = state.editing ? 'Done' : 'Edit';
+  $('exHint').textContent = state.editing ? 'Tap × to remove. Add your own below.' : 'Tap to turn on or off. Rotates through the ones that are on.';
+  const coats = $('coats'); coats.innerHTML = '';
+  Object.entries(COATS).forEach(([id, c]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'coat'; b.setAttribute('aria-label', c.name + ' coat');
+    b.setAttribute('aria-pressed', String(state.coat === id)); b.innerHTML = faceOnly(id);
+    b.onclick = () => { state.coat = id; save(); renderSettings(); refreshToastDog(); };
+    coats.appendChild(b);
+  });
+  $('lookPreview').innerHTML = dog('reach', state.coat, state.outfit, 72);
+  $('nextName').textContent = 'Up next: ' + nextExercise().name;
+}
+function initOutfitSelect(){
+  const sel = $('outfit');
+  sel.innerHTML = Object.entries(OUTFITS).map(([id, o]) => `<option value="${id}">${o.name}</option>`).join('');
+  sel.value = state.outfit;
+  sel.onchange = () => { state.outfit = sel.value; save(); renderSettings(); refreshToastDog(); };
+}
+function applyTheme(){
+  if (state.theme === 'system') { if (hostTheme) document.documentElement.setAttribute('data-theme', hostTheme); else document.documentElement.removeAttribute('data-theme'); }
+  else document.documentElement.setAttribute('data-theme', state.theme);
+}
+
+/* ---------- break flow ---------- */
+const toast = $('toast');
+let timerId = null, current = null;
+function nextExercise(){
+  let list = allExercises().filter(e => state.enabled.includes(e.id));
+  if (!list.length) list = allExercises();
+  return list[state.rot % list.length];
+}
+function reschedule(ms = FREQS[state.freq].ms){ state.nextAt = Date.now() + ms; }
+function snoozeMs(){ return state.freq === 0 ? 10e3 : 10 * 60e3; }
+const myDog = (pose, size) => dog(pose, state.coat, state.outfit, size);
+
+function showPrompt(){
+  current = nextExercise();
+  state.showing = true;
+  toast.innerHTML = `
+    <button class="x" type="button" aria-label="Skip this break" data-act="skip">×</button>
+    <div class="trow">
+      <div class="stage" style="width:96px;height:104px" id="tdog" data-size="84">${myDog(current.pose, 84)}</div>
+      <div style="flex:1;min-width:0;padding-right:20px">
+        <p class="eyebrow">Stretch break</p>
+        <p class="tname">${esc(current.name)} · ${esc(current.dose)}</p>
+        <p class="tcue">${esc(current.cue)}</p>
+        <div class="tbtns">
+          <button class="btn pri" type="button" data-act="start">Start</button>
+          <button class="btn" type="button" data-act="snooze">Snooze ${state.freq === 0 ? '10 s' : '10 min'}</button>
+          <button class="btn" type="button" data-act="skip">Skip</button>
+        </div>
+      </div>
+    </div>`;
+  if (POPUP) api.show();
+  requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('show')));
+}
+function startExercise(){
+  let left = current.secs;
+  toast.innerHTML = `
+    <button class="x" type="button" aria-label="Stop and close" data-act="skip">×</button>
+    <div class="trow">
+      <div class="stage" style="width:150px;height:166px" id="tdog" data-size="136">${myDog(current.pose, 136)}</div>
+      <div style="flex:1;min-width:0;padding-right:20px">
+        <p class="eyebrow">${esc(current.name)}</p>
+        <div class="timer" id="tleft">${fmt(left)}</div>
+        <p class="tcue" style="margin-top:8px">${esc(current.cue)}</p>
+        <div class="bar"><i id="tbar"></i></div>
+        <div class="tbtns"><button class="btn" type="button" data-act="done">I'm done</button></div>
+      </div>
+    </div>`;
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    left -= 1;
+    $('tleft').textContent = fmt(Math.max(left, 0));
+    $('tbar').style.width = (100 * (current.secs - left) / current.secs) + '%';
+    if (left <= 0) finish();
+  }, 1000);
+}
+function finish(){
+  clearInterval(timerId);
+  state.rot += 1; save();
+  toast.innerHTML = `<div class="trow"><div class="stage" style="width:96px;height:104px">${myDog('tilt', 84)}</div><div><p class="eyebrow">Nice work</p><p class="tname">Good dog. Back to it.</p><p class="tcue">Next break in ${FREQS[state.freq].label.replace('Demo: ', '')}.</p></div></div>`;
+  reschedule();
+  setTimeout(hide, 2600);
+}
+function hide(){
+  toast.classList.remove('show'); state.showing = false; renderSettings();
+  if (POPUP) setTimeout(() => { if (!state.showing) api.hide(); }, 600); // after the slide-up finishes
+}
+function refreshToastDog(){ const d = $('tdog'); if (d && current) d.innerHTML = myDog(current.pose, Number(d.dataset.size)); }
+
+toast.addEventListener('click', e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'start') startExercise();
+  else if (act === 'done') finish();
+  else if (act === 'snooze') { clearInterval(timerId); reschedule(snoozeMs()); hide(); }
+  else if (act === 'skip') { clearInterval(timerId); state.rot += 1; save(); reschedule(); hide(); }
+});
+
+const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+function tick(){
+  let left = null;
+  if (state.showing) $('countdown').textContent = 'Now';
+  else if (state.paused) { state.nextAt += 1000; $('countdown').textContent = 'Paused'; }
+  else {
+    left = Math.max(0, Math.ceil((state.nextAt - Date.now()) / 1000));
+    $('countdown').textContent = fmt(left);
+    if (left === 0) showPrompt();
+  }
+  if (POPUP) api.status({ left, paused: state.paused, showing: state.showing, next: nextExercise().name });
+}
+function setPaused(p){ state.paused = p; $('pauseBtn').textContent = p ? 'Resume' : 'Pause'; }
+if (SETTINGS) {
+  // The popup owns the timer; this window shows its status and sends it commands.
+  $('nowBtn').onclick = () => api.command('now');
+  $('pauseBtn').onclick = () => api.command(state.paused ? 'resume' : 'pause');
+  api.onStatus(s => {
+    state.paused = s.paused; $('pauseBtn').textContent = s.paused ? 'Resume' : 'Pause';
+    $('countdown').textContent = s.showing ? 'Now' : s.paused ? 'Paused' : s.left == null ? '--:--' : fmt(s.left);
+    if (s.next) $('nextName').textContent = 'Up next: ' + s.next;
+  });
+  $('sub').textContent = 'Lives in your system tray. Close this window and the dog still drops in when it’s time.';
+} else {
+  $('nowBtn').onclick = () => { if (!state.showing) showPrompt(); };
+  $('pauseBtn').onclick = () => setPaused(!state.paused);
+}
+if (POPUP) {
+  api.onCommand(cmd => {
+    if (cmd === 'now' && !state.showing) showPrompt();
+    else if (cmd === 'pause') setPaused(true);
+    else if (cmd === 'resume') setPaused(false);
+  });
+  // Clicks pass through the transparent part of the window; only the card catches the mouse.
+  toast.addEventListener('mouseenter', () => api.mouse(true));
+  toast.addEventListener('mouseleave', () => api.mouse(false));
+  // Settings window saved something: pick it up.
+  window.addEventListener('storage', e => {
+    if (e.key !== 'stretchBuddy' || !e.newValue) return;
+    let s; try { s = JSON.parse(e.newValue); } catch (err) { return; }
+    const freqChanged = s.freq !== state.freq;
+    const coatChanged = s.coat !== state.coat;
+    Object.assign(state, { freq: s.freq, theme: s.theme, coat: s.coat, outfit: s.outfit, enabled: s.enabled, rot: s.rot, custom: s.custom || [], removed: s.removed || [] });
+    if (freqChanged && !state.showing) reschedule();
+    applyTheme(); refreshToastDog(); if (coatChanged) sendTrayIcon();
+  });
+}
+// Tray icon: draw the dog's face onto a canvas and hand the PNG to the app.
+function sendTrayIcon(){
+  const svg = faceOnly(state.coat).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ');
+  const img = new Image();
+  img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').drawImage(img, 0, 0, 64, 64); api.icon(c.toDataURL('image/png')); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+$('editBtn').onclick = () => { state.editing = !state.editing; renderSettings(); if (state.editing) $('addName').focus(); };
+$('resetBtn').onclick = () => { state.custom = []; state.removed = []; state.enabled = EXERCISES.filter(e => e.on).map(e => e.id); state.rot = 0; save(); renderSettings(); };
+$('addForm').onsubmit = ev => {
+  ev.preventDefault();
+  const name = $('addName').value.trim(); if (!name) return;
+  const secs = +$('addSecs').value;
+  const ex = { id: 'c' + Date.now().toString(36), custom: true, name, pose: $('addPose').value, secs, dose: fmtSecs(secs), cue: $('addCue').value.trim() || 'Your own move. Go at a comfortable pace.' };
+  state.custom.push(ex); state.enabled.push(ex.id);
+  $('addName').value = ''; $('addCue').value = '';
+  save(); renderSettings(); $('addName').focus();
+};
+applyTheme(); initOutfitSelect(); renderSettings();
+if (!SETTINGS) { tick(); setInterval(tick, 1000); }
+if (POPUP) sendTrayIcon();
+</script>
+</body>
+</html>
